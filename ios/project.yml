@@ -1,0 +1,43 @@
+name: HEXTransfer
+
+options:
+  bundleIdPrefix: com.y785
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1"
+
+targets:
+  HEXTransfer:
+    type: application
+    platform: iOS
+    sources:
+      - path: HEXTransfer
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.y785.hextransfer
+        INFOPLIST_FILE: HEXTransfer/Resources/Info.plist
+        PRODUCT_NAME: HEXTransfer
+    entitlements:
+      path: HEXTransfer/HEXTransferAudio.entitlements
+    dependencies:
+      - target: HEXTransferShare
+
+  HEXTransferShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: HEXTransferShare
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.y785.hextransfer.share
+        INFOPLIST_FILE: HEXTransferShare/Info.plist
+        PRODUCT_NAME: HEXTransferShare
+    entitlements:
+      path: HEXTransferShare/HEXTransferShare.entitlements
