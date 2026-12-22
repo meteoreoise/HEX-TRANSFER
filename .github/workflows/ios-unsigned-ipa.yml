@@ -6,7 +6,7 @@ on:
 jobs:
   build:
     # Use the Intel runner to avoid the public ARM64 macOS queue.
-    runs-on: macos-13
+    runs-on: macos-15-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
