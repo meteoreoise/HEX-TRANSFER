@@ -46,89 +46,10 @@ public struct AudioLibraryView: View {
 
     public var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                Picker("التصفية", selection: $filter) {
-                    ForEach(AudioLibraryFilter.allCases, id: \.self) { item in
-                        Text(item.title).tag(item)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-                .padding(.top, 8)
-
-                if filteredTracks.isEmpty {
-                    ContentUnavailableView("لا توجد ملفات صوتية", systemImage: "music.note.list", description: Text("استورد ملفاً من Files أو من تطبيق آخر لإضافته إلى المكتبة."))
-                } else {
-                    List {
-                        ForEach(filteredTracks) { track in
-                            AudioTrackRow(track: track, artworkURL: store.artworkURL(for: track), isPlaying: player.currentTrack?.id == track.id && player.isPlaying)
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    player.play(track, queue: filteredTracks, library: store)
-                                }
-                                .contextMenu {
-                                    Button(track.isFavorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة") {
-                                        try? store.toggleFavorite(track)
-                                    }
-                                    Button("إعادة تسمية") {
-                                        selectedTrack = track
-                                        renameText = track.filename
-                                        showingRename = true
-                                    }
-                                    Button("إنشاء قائمة تشغيل من الملف") {
-                                        selectedTrack = track
-                                        showingPlaylistName = true
-                                    }
-                                    if sender != nil {
-                                        Button("إرسال إلى Windows") {
-                                            Task {
-                                                do { try await sender?.sendAudioFile(at: store.fileURL(for: track)) }
-                                                catch { importer.report(error: error) }
-                                            }
-                                        }
-                                    }
-                                    Button("حذف", role: .destructive) {
-                                        try? store.delete(track)
-                                    }
-                                }
-                        }
-                        .onDelete { offsets in
-                            for index in offsets {
-                                try? store.delete(filteredTracks[index])
-                            }
-                        }
-                    }
-                    .listStyle(.plain)
-                }
-
-                if player.currentTrack != nil {
-                    AudioMiniPlayerView(player: player) { showingPlayer = true }
-                }
-            }
+            libraryContent
             .navigationTitle("HEX AUDIO PLAYER")
             .searchable(text: $searchText, prompt: "البحث في المكتبة")
-            .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button { showingImporter = true } label: { Label("استيراد", systemImage: "plus") }
-                    Menu {
-                        Button("قائمة تشغيل جديدة") { showingPlaylistName = true; selectedTrack = nil }
-                        Button("تبديل العشوائي") { player.isShuffleEnabled.toggle() }
-                        Picker("الترتيب", selection: $sort) {
-                            Text("الأحدث أولاً").tag(AudioSortOption.newest)
-                            Text("الأقدم أولاً").tag(AudioSortOption.oldest)
-                            Text("حسب الاسم").tag(AudioSortOption.name)
-                            Text("حسب المدة").tag(AudioSortOption.duration)
-                        }
-                        Picker("التكرار", selection: $player.repeatMode) {
-                            Text("بدون تكرار").tag(AudioRepeatMode.off)
-                            Text("تكرار الكل").tag(AudioRepeatMode.all)
-                            Text("تكرار الملف").tag(AudioRepeatMode.one)
-                        }
-                    } label: {
-                        Label("خيارات", systemImage: "ellipsis.circle")
-                    }
-                }
-            }
+            .toolbar { libraryToolbar }
             .fileImporter(isPresented: $showingImporter, allowedContentTypes: [.audio], allowsMultipleSelection: true) { result in
                 switch result {
                 case .success(let urls):
@@ -163,6 +84,112 @@ public struct AudioLibraryView: View {
             }
             .onChange(of: importer.lastError) { error in
                 showingError = error != nil
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var libraryContent: some View {
+        VStack(spacing: 0) {
+            filterPicker
+            if filteredTracks.isEmpty {
+                ContentUnavailableView(
+                    "لا توجد ملفات صوتية",
+                    systemImage: "music.note.list",
+                    description: Text("استورد ملفاً من Files أو من تطبيق آخر لإضافته إلى المكتبة.")
+                )
+            } else {
+                trackList
+            }
+
+            if player.currentTrack != nil {
+                AudioMiniPlayerView(player: player) { showingPlayer = true }
+            }
+        }
+    }
+
+    private var filterPicker: some View {
+        Picker("التصفية", selection: $filter) {
+            ForEach(AudioLibraryFilter.allCases, id: \.self) { item in
+                Text(item.title).tag(item)
+            }
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal)
+        .padding(.top, 8)
+    }
+
+    private var trackList: some View {
+        List {
+            ForEach(filteredTracks) { track in
+                trackRow(for: track)
+            }
+            .onDelete { offsets in
+                for index in offsets {
+                    try? store.delete(filteredTracks[index])
+                }
+            }
+        }
+        .listStyle(.plain)
+    }
+
+    private func trackRow(for track: AudioTrack) -> some View {
+        AudioTrackRow(
+            track: track,
+            artworkURL: store.artworkURL(for: track),
+            isPlaying: player.currentTrack?.id == track.id && player.isPlaying
+        )
+        .contentShape(Rectangle())
+        .onTapGesture {
+            player.play(track, queue: filteredTracks, library: store)
+        }
+        .contextMenu {
+            Button(track.isFavorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة") {
+                try? store.toggleFavorite(track)
+            }
+            Button("إعادة تسمية") {
+                selectedTrack = track
+                renameText = track.filename
+                showingRename = true
+            }
+            Button("إنشاء قائمة تشغيل من الملف") {
+                selectedTrack = track
+                showingPlaylistName = true
+            }
+            if sender != nil {
+                Button("إرسال إلى Windows") {
+                    Task {
+                        do { try await sender?.sendAudioFile(at: store.fileURL(for: track)) }
+                        catch { importer.report(error: error) }
+                    }
+                }
+            }
+            Button("حذف", role: .destructive) {
+                try? store.delete(track)
+            }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var libraryToolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            Button { showingImporter = true } label: { Label("استيراد", systemImage: "plus") }
+            Menu {
+                Button("قائمة تشغيل جديدة") { showingPlaylistName = true; selectedTrack = nil }
+                Button("تبديل العشوائي") { player.isShuffleEnabled.toggle() }
+                Picker("الترتيب", selection: $sort) {
+                    Text("الأحدث أولاً").tag(AudioSortOption.newest)
+                    Text("الأقدم أولاً").tag(AudioSortOption.oldest)
+                    Text("حسب الاسم").tag(AudioSortOption.name)
+                    Text("حسب المدة").tag(AudioSortOption.duration)
+                }
+                Picker("التكرار", selection: $player.repeatMode) {
+                    Text("بدون تكرار").tag(AudioRepeatMode.off)
+                    Text("تكرار الكل").tag(AudioRepeatMode.all)
+                    Text("تكرار الملف").tag(AudioRepeatMode.one)
+                }
+            } label: {
+                Label("خيارات", systemImage: "ellipsis.circle")
             }
         }
     }
