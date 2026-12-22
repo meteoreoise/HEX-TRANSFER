@@ -29,8 +29,8 @@ public final class AudioImportCoordinator: ObservableObject {
     }
 
     public func importPendingShareItems() async {
-        guard let inbox = fileManager.containerURL(forSecurityApplicationGroupIdentifier: HEXTransferAppGroup.identifier)
-            ?.appendingPathComponent("IncomingAudio", isDirectory: true) else { return }
+        guard let container = fileManager.containerURL(forSecurityApplicationGroupIdentifier: HEXTransferAppGroup.identifier) else { return }
+        let inbox = container.appendingPathComponent("IncomingAudio", isDirectory: true)
         guard let urls = try? fileManager.contentsOfDirectory(at: inbox, includingPropertiesForKeys: nil) else { return }
         for url in urls where isAudio(url) {
             await importFiles([url], source: .shareSheet)
