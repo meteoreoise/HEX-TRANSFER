@@ -12,7 +12,16 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: |
+          set -euo pipefail
+          xcodegen_root="$RUNNER_TEMP/xcodegen"
+          mkdir -p "$xcodegen_root"
+          curl --fail --location --retry 3 \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip \
+            --output "$RUNNER_TEMP/xcodegen.zip"
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/install.sh" "$xcodegen_root"
+          echo "$xcodegen_root/bin" >> "$GITHUB_PATH"
 
       - name: Generate Xcode project
         working-directory: ios
