@@ -70,7 +70,7 @@ public struct AudioPlayerView: View {
                         player.repeatMode = player.repeatMode == .off ? .all : (player.repeatMode == .all ? .one : .off)
                     } label: {
                         Image(systemName: player.repeatMode == .one ? "repeat.1" : "repeat")
-                            .foregroundStyle(player.repeatMode == .off ? .secondary : .blue)
+                            .foregroundStyle(player.repeatMode == .off ? Color.secondary : Color.blue)
                     }
                 }
                 Spacer()
