@@ -15,12 +15,14 @@ jobs:
         run: |
           set -euo pipefail
           xcodegen_root="$RUNNER_TEMP/xcodegen"
+          xcodegen_archive="$RUNNER_TEMP/xcodegen-archive"
           mkdir -p "$xcodegen_root"
+          mkdir -p "$xcodegen_archive"
           curl --fail --location --retry 3 \
             https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip \
             --output "$RUNNER_TEMP/xcodegen.zip"
-          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
-          "$RUNNER_TEMP/xcodegen/install.sh" "$xcodegen_root"
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$xcodegen_archive"
+          "$xcodegen_archive/xcodegen/install.sh" "$xcodegen_root"
           echo "$xcodegen_root/bin" >> "$GITHUB_PATH"
 
       - name: Generate Xcode project
